@@ -1,0 +1,293 @@
+{
+  "name": "AI Invoice Processing",
+  "nodes": [
+    {
+      "parameters": {
+        "parserId": 227842
+      },
+      "type": "n8n-nodes-parseur.parseurTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9cd52952-fdf6-4c4e-81a6-ade60f390103",
+      "name": "Parseur Trigger",
+      "webhookId": "49ce9e2f-5235-4b2d-b461-50fd52803cd9",
+      "credentials": {
+        "parseurApi": {
+          "id": "zIKiNjpZcus62YB1",
+          "name": "Parseur account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6a0437a9-32a7-47c2-bcc4-c1d7216a5a93",
+              "name": "invoice_no",
+              "value": "={{ $json.invoice_no }}",
+              "type": "string"
+            },
+            {
+              "id": "f755020a-9e29-45f8-be7b-c5639a770238",
+              "name": "invoice_date",
+              "value": "={{ $json.invoice_date }}",
+              "type": "string"
+            },
+            {
+              "id": "09a05c78-e18c-45de-9001-7fca11d1cf60",
+              "name": "due_date",
+              "value": "={{ $json.due_date }}",
+              "type": "string"
+            },
+            {
+              "id": "89e0c0d5-fbc0-49bd-a472-005651fb7ec0",
+              "name": "total_tax",
+              "value": "={{ $json.total_tax }}",
+              "type": "number"
+            },
+            {
+              "id": "ab3d5ded-6bc6-4617-b804-2b69dec037ee",
+              "name": "seller_name",
+              "value": "={{ $json.seller_name }}",
+              "type": "string"
+            },
+            {
+              "id": "f7a17038-14a3-4ea2-abea-b55c3ef2fa58",
+              "name": "grand_total",
+              "value": "={{ $json.grand_total }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "186933df-89cf-4cc8-aaa5-79cf4d1af65a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "eb5e878b-8196-4923-9582-dcd917688e8a",
+              "leftValue": "={{ $json.grand_total }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "48dbf355-5181-407d-aa06-2afc7a207115",
+              "leftValue": "={{ $json.invoice_no }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "c0b3de46-38db-4f19-9fa2-c6cc949abd2b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1_VQg4iAigRNVx_US70gjurAJ0tTbpPvFokhlnBqBkvs",
+          "mode": "list",
+          "cachedResultName": "Invoice Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_VQg4iAigRNVx_US70gjurAJ0tTbpPvFokhlnBqBkvs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_VQg4iAigRNVx_US70gjurAJ0tTbpPvFokhlnBqBkvs/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_no": "={{ $json.invoice_no }}",
+            "invoice_date": "={{ $json.invoice_date }}",
+            "due_date": "={{ $json.due_date }}",
+            "total_tax": "={{ $json.total_tax }}",
+            "seller_name": "={{ $json.seller_name }}",
+            "grand_total": "={{ $json.grand_total }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "invoice_no",
+              "displayName": "invoice_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_date",
+              "displayName": "invoice_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_tax",
+              "displayName": "total_tax",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "seller_name",
+              "displayName": "seller_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "grand_total",
+              "displayName": "grand_total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "2947e6ff-5c87-4199-a8bb-cab0e4c67dba",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ctows8wtcSr0gtcC",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        672,
+        96
+      ],
+      "id": "85c9e4cd-314c-41b9-90f4-40a2289f9766",
+      "name": "No Operation, do nothing"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Parseur Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a5e04d25-7803-448b-921d-1d18fb082b2c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "338bb2ba8b4b847b4d3ee55b3f256534de6210a122e35ba916018d592002cd65"
+  },
+  "nodeGroups": [],
+  "id": "H0iXO9GKqiWdajm4",
+  "tags": []
+}
