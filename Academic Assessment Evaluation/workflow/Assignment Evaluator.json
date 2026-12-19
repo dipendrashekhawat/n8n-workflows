@@ -1,0 +1,423 @@
+{
+  "name": "Assignment Evaluator",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Academic Assignment Evaluation",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Course",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Assignment Title",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Assignment File",
+              "fieldType": "file",
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -480,
+        -96
+      ],
+      "id": "c209304a-0337-4c3d-a86e-5767f46acbb9",
+      "name": "On form submission",
+      "webhookId": "dd64d28e-74ca-4234-b770-f1bf0ba2d6fc"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "Assignment_File",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        -256,
+        -96
+      ],
+      "id": "4b2aa09f-ddea-4694-8acd-5d91f0cfe9f1",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d516e1da-9d0e-4f48-93cd-7c5e09a3edf7",
+              "name": "assignment_text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -32,
+        -96
+      ],
+      "id": "81358d84-4b63-40d7-8efb-54ce7017f9ff",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Assignment brief:\nAssignment: Responsible use of generative AI in higher education\n\nWrite a short response (700-900 words) addressing:\n1. Identify two useful applications of generative AI in teaching or learning.\n2. Explain two risks or limitations, including accuracy, bias, privacy, or academic integrity.\n3. Recommend three practical safeguards for a university.\n4. Support your discussion with at least two credible sources or clearly identify where evidence is missing.\n\nYour response should be structured with an introduction, discussion, recommendations, and conclusion.\n\n\nStudent details:\nName: {{ $('On form submission').item.json.Name }}\nCourse: {{ $('On form submission').item.json.Course }}\nAssignment title: {{ $('On form submission').item.json['Assignment Title'] }}\n\nStudent submission text:\n{{ $json.assignment_text }}\n\nEvaluate the submission using the rubric and return only the required JSON.\n",
+        "options": {
+          "systemMessage": "You are an academic assessment assistant supporting an instructor. Evaluate the submitted assignment only against the supplied assignment brief and rubric. Do not infer student ability, identity, effort, or intent. Do not invent citations or claim that a source was verified. If evidence is absent, say so. Be fair, specific, constructive, and consistent.\n\nThe evaluation is a draft for instructor review, not a final grade. Do not communicate directly with the student. Award points only when supported by the submitted text. Include short exact evidence quotations where possible. If the submission is too short, off-topic, or incomplete, explain the limitation and lower confidence.\n\nReturn ONLY valid JSON matching this structure:\n{\n  \"student_name\": \"string\",\n  \"assignment_title\": \"string\",\n  \"criterion_scores\": [\n    {\n      \"criterion\": \"string\",\n      \"maximum\": 30,\n      \"score\": 0,\n      \"rationale\": \"string\",\n      \"evidence_quote\": \"string or empty\"\n    }\n  ],\n  \"total_score\": 0,\n  \"strengths\": [\"string\"],\n  \"improvements\": [\"string\"],\n  \"evidence_gaps\": [\"string\"],\n  \"confidence\": \"low | medium | high\",\n  \"instructor_review_required\": true\n}\n\nRules:\n- Use exactly these rubric criteria and maximum points:\n- Understanding of concepts: 30 points. Accurate explanation of core concepts; demonstrates understanding rather than copying definitions.\n- Application and examples: 25 points. Applies concepts to the prompt and uses relevant examples.\n- Analysis and reasoning: 25 points. Explains cause/effect, compares alternatives, and supports claims with reasoning.\n- Structure and clarity: 10 points. Organized, readable, coherent writing with clear sections.\n- Evidence and references: 10 points. Uses credible evidence and cites sources where relevant.\n- The sum of criterion scores must equal total_score.\n- Each score must be between 0 and its criterion maximum.\n- Do not exceed 100 total points.\n- If references are listed but not fully verifiable from the submission, state \"references listed but not independently verified\".\n- Always set instructor_review_required to true.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        -224
+      ],
+      "id": "2fd2c2bf-b534-4e34-9fd3-5a062897446b",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-6.1-terra"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        176,
+        0
+      ],
+      "id": "1ca30e6f-d068-427d-8474-01ddbdb40363",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const raw = $json.output\n\nif (typeof raw !== 'string') {\n  throw new Error('Expected the model response to be a string.');\n}\n\n// Handle responses wrapped in a Markdown JSON code block.\nconst cleaned = raw\n  .trim()\n  .replace(/^```(?:json)?\\s*/i, '')\n  .replace(/\\s*```$/, '');\n\nlet result;\ntry {\n  result = JSON.parse(cleaned);\n} catch (error) {\n  throw new Error(`Could not parse the model response as JSON: ${error.message}`);\n}\n\nreturn { json: result };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        -224
+      ],
+      "id": "25294f31-69c1-44eb-b5f8-5d5352b551fc",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1AUcBTkZzoUdRi87FEsjarPgqROFjoi3iosOCo9NTUeE",
+          "mode": "list",
+          "cachedResultName": "assessment_eval",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AUcBTkZzoUdRi87FEsjarPgqROFjoi3iosOCo9NTUeE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AUcBTkZzoUdRi87FEsjarPgqROFjoi3iosOCo9NTUeE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "submitted_at": "={{ $('On form submission').item.json.submittedAt }}",
+            "student_name": "={{ $('On form submission').item.json.Name }}",
+            "student_email": "={{ $('On form submission').item.json.Email }}",
+            "course_name": "={{ $('On form submission').item.json.Course }}",
+            "assignment_title": "={{ $('On form submission').item.json['Assignment Title'] }}",
+            "criterion_scores": "={{ $json.criterion_scores[4] }}",
+            "total_score": "={{ $json.total_score }}",
+            "strengths": "={{ $json.strengths }}",
+            "improvements": "={{ $json.improvements }}",
+            "evidence_gaps": "={{ $json.evidence_gaps }}",
+            "confidence": "={{ $json.confidence }}",
+            "instructor_review_required": "={{ $json.instructor_review_required }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_name",
+              "displayName": "student_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_email",
+              "displayName": "student_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "course_name",
+              "displayName": "course_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "assignment_title",
+              "displayName": "assignment_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "criterion_scores",
+              "displayName": "criterion_scores",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_score",
+              "displayName": "total_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "strengths",
+              "displayName": "strengths",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "improvements",
+              "displayName": "improvements",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "evidence_gaps",
+              "displayName": "evidence_gaps",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "instructor_review_required",
+              "displayName": "instructor_review_required",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        784,
+        -224
+      ],
+      "id": "347c963d-da22-4e1f-85d8-36c126f1aa91",
+      "name": "add data to sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ctows8wtcSr0gtcC",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Draft assignment assessment for review - {{ $json.student_name }}",
+        "emailType": "html",
+        "message": "=<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>Assignment Evaluation</title>\n</head>\n<body style=\"margin:0; padding:0; background-color:#f3f5f9; font-family:Arial, Helvetica, sans-serif; color:#253247;\">\n  <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"background-color:#f3f5f9; padding:32px 12px;\">\n    <tr>\n      <td align=\"center\">\n        <table role=\"presentation\" width=\"600\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"width:100%; max-width:600px; background-color:#ffffff; border-radius:14px; overflow:hidden;\">\n          <tr>\n            <td style=\"background-color:#243b6b; padding:28px 32px; color:#ffffff;\">\n              <div style=\"font-size:13px; letter-spacing:1px; text-transform:uppercase; opacity:0.85;\">Academic Assessment</div>\n              <h1 style=\"margin:8px 0 0; font-size:24px; line-height:1.3;\">Assignment Evaluation</h1>\n            </td>\n          </tr>\n\n          <tr>\n            <td style=\"padding:32px;\">\n              <p style=\"margin:0 0 18px; font-size:16px; line-height:1.6;\">Hi {{ $json.student_name }},</p>\n              <p style=\"margin:0 0 24px; font-size:15px; line-height:1.6; color:#526176;\">\n                Please review the evaluation details for your academic assignment.\n              </p>\n\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"border-collapse:collapse;\">\n                <tr>\n                  <td style=\"padding:14px 16px; background-color:#f7f8fb; border:1px solid #e5e9f0; font-size:13px; color:#68768a; width:38%;\">Assignment Title</td>\n                  <td style=\"padding:14px 16px; border:1px solid #e5e9f0; font-size:15px; font-weight:bold;\">{{ $json.assignment_title }}</td>\n                </tr>\n                <tr>\n                  <td style=\"padding:14px 16px; background-color:#f7f8fb; border:1px solid #e5e9f0; font-size:13px; color:#68768a;\">Proposed Score</td>\n                  <td style=\"padding:14px 16px; border:1px solid #e5e9f0; font-size:20px; font-weight:bold; color:#243b6b;\">{{ $json.total_score }}</td>\n                </tr>\n                <tr>\n                  <td style=\"padding:14px 16px; background-color:#f7f8fb; border:1px solid #e5e9f0; font-size:13px; color:#68768a; vertical-align:top;\">Criterion Breakdown</td>\n                  <td style=\"padding:14px 16px; border:1px solid #e5e9f0; font-size:14px; line-height:1.6;\">      {{\n        (() => {\n          let items = $json.criterion_scores;\n          if (typeof items === 'string') items = JSON.parse(items);\n          if (!Array.isArray(items)) items = [items];\n\n          return items.map(item =>\n            `<strong>${item.criterion}</strong>: ${item.score}/${item.maximum}<br>\n             ${item.rationale}<br>\n             <em>Evidence: “${item.evidence_quote}”</em>`\n          ).join('<br><br>');\n        })()\n      }}</td>\n                </tr>\n                <tr>\n                  <td style=\"padding:14px 16px; background-color:#f7f8fb; border:1px solid #e5e9f0; font-size:13px; color:#68768a; vertical-align:top;\">Evidence Gaps</td>\n                  <td style=\"padding:14px 16px; border:1px solid #e5e9f0; font-size:14px; line-height:1.6;\">{{\n        (() => {\n          let items = $json.evidence_gaps;\n          if (typeof items === 'string') items = JSON.parse(items);\n          if (!Array.isArray(items)) items = [items];\n\n          return items.map(item => `• ${item}`).join('<br>');\n        })()\n      }}</td>\n                </tr>\n                <tr>\n                  <td style=\"padding:14px 16px; background-color:#f7f8fb; border:1px solid #e5e9f0; font-size:13px; color:#68768a;\">Confidence</td>\n                  <td style=\"padding:14px 16px; border:1px solid #e5e9f0; font-size:14px; text-transform:capitalize;\">{{ $json.confidence }}</td>\n                </tr>\n              </table>\n\n              <div style=\"margin:24px 0 0; padding:14px 16px; background-color:#fff8e8; border-left:4px solid #e6a829; border-radius:4px; color:#765719; font-size:13px; line-height:1.5;\">\n                <strong>AI-generated draft:</strong> This evaluation is a draft for instructor review and is not a final grade.\n              </div>\n\n              <p style=\"margin:28px 0 0; font-size:14px; line-height:1.7; color:#526176;\">\n                Thanks &amp; regards,<br>\n                <strong style=\"color:#253247;\">Dipendra</strong> (Instructor)<br>\n                Automation Feed\n              </p>\n            </td>\n          </tr>\n\n          <tr>\n            <td style=\"padding:16px 32px; background-color:#f7f8fb; color:#8a95a5; font-size:11px; line-height:1.5; text-align:center;\">\n              Please contact your instructor if you have questions about this evaluation.\n            </td>\n          </tr>\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1008,
+        -224
+      ],
+      "id": "5f21bdb4-16dc-4c06-8e66-8937acaba4d2",
+      "name": "Create a draft",
+      "webhookId": "681c1b80-b414-42fb-94c6-356b9c4017a8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "zPC4pedq9GeJXGrP",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "add data to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "add data to sheet": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "7c734acb-6489-4e66-92de-316cd49da4ca",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "338bb2ba8b4b847b4d3ee55b3f256534de6210a122e35ba916018d592002cd65"
+  },
+  "nodeGroups": [],
+  "id": "xxPya0jZTA1limIK",
+  "tags": []
+}
